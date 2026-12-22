@@ -15,13 +15,13 @@ def main():
     kod = sys.argv[1]; pbf = "ham.osm.pbf"; os.makedirs("cikti", exist_ok=True)
     if len(sys.argv) > 2: shutil.copy(sys.argv[2], pbf)
     else:
-        dizin = {f["properties"]["id"]: f["properties"]["urls"]["pbf"] for f in json.load(ac("https://download.geofabrik.de/index-v1-nogeom.json"))["features"]}
-        for d in range(4):
+        for d in range(8):
             try:
+                dizin = {f["properties"]["id"]: f["properties"]["urls"]["pbf"] for f in json.load(ac("https://download.geofabrik.de/index-v1-nogeom.json"))["features"]}
                 with ac(dizin[ULKE[kod]]) as r, open(pbf, "wb") as f: shutil.copyfileobj(r, f, 1 << 20); boy = int(r.headers["Content-Length"])
                 if os.path.getsize(pbf) == boy: break
             except OSError as e: print("indirme:", e)
-            time.sleep(60)
+            time.sleep(30 * (d + 1))
         else: sys.exit("indirilemedi")
     b = json.loads(subprocess.check_output(["osmium", "fileinfo", "-j", pbf])); z = b["header"]["option"].get("timestamp") or b["header"]["option"].get("osmosis_replication_timestamp")
     tarih = z[:10].replace("-", "") if z else time.strftime("%Y%m%d", time.gmtime())
