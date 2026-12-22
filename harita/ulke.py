@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bir ulkenin OpenStreetMap yollarindan hiz haritasi uretir.   python3 ulke.py KOD [yerel.osm.pbf]
 Cikti: cikti/KOD-TARIH.dat.gz ve cikti/KOD.json   Veri: (c) OpenStreetMap katkicilari, ODbL 1.0"""
-import gzip, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
+import datetime, gzip, hashlib, json, os, shutil, subprocess, sys, time, urllib.request
 ULKE = dict(x.split(":") for x in """AL:albania AD:andorra AT:austria BY:belarus BE:belgium BA:bosnia-herzegovina BG:bulgaria HR:croatia CY:cyprus
 CZ:czech-republic DK:denmark EE:estonia FO:faroe-islands FI:finland FR:france GE:georgia DE:germany GR:greece GG:guernsey-jersey HU:hungary IS:iceland
 IE:ireland-and-northern-ireland IM:isle-of-man IT:italy XK:kosovo LV:latvia LI:liechtenstein LT:lithuania LU:luxembourg MK:macedonia MT:malta MD:moldova
@@ -12,6 +12,10 @@ def ac(u): return urllib.request.urlopen(urllib.request.Request(u, headers=UA), 
 def calis(*a, **k): subprocess.run(a, check=True, **k)
 def main():
     if sys.argv[1] == "liste": print(json.dumps(sorted(ULKE))); return
+    if sys.argv[1] == "eksik": # girdi: yayimdaki dosyalar ["DE-20261221", ...]
+        sinir = (datetime.date.today() - datetime.timedelta(20)).strftime("%Y%m%d")
+        taze = {x[:2] for x in json.load(sys.stdin) if x[3:] >= sinir}
+        print(json.dumps(sorted(set(ULKE) - taze))); return
     kod = sys.argv[1]; pbf = "ham.osm.pbf"; os.makedirs("cikti", exist_ok=True)
     if len(sys.argv) > 2: shutil.copy(sys.argv[2], pbf)
     else:

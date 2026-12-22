@@ -144,7 +144,7 @@ Teyp sık sık yeniden başlarsa program kendini geri çeker:
 | İş | Zaman | Sonuç |
 |---|---|---|
 | [Hollanda haritası](.github/workflows/harita.yml) | Ayın 6'sı ve 16'sı | Yeni resmi veri varsa yeni sürüm (`vYYYYMMDD`) |
-| [Ülke haritaları](.github/workflows/ulkeler.yml) | Ayın 9'u | [`ulkeler`](https://github.com/yuzay26-del/gosterge-harita/releases/tag/ulkeler) sürümündeki dosyalar |
+| [Ülke haritaları](.github/workflows/ulkeler.yml) | Ayın 9'u, eksikler için 11'i ve 13'ü | [`ulkeler`](https://github.com/yuzay26-del/gosterge-harita/releases/tag/ulkeler) sürümündeki dosyalar |
 
 Elle başlatmak için: **Actions** → iş → **Run workflow**.
 

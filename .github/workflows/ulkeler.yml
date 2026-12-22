@@ -1,7 +1,7 @@
 name: Ulke haritalari
 on:
   schedule:
-    - cron: "23 2 9 * *"   # ayda bir
+    - cron: "23 2 9,11,13 * *"   # ayda bir; sonraki iki calisma yalniz eksik kalan ulkeleri tamamlar
   workflow_dispatch:
     inputs:
       ulkeler:
@@ -22,11 +22,14 @@ jobs:
           I: ${{ inputs.ulkeler }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$I" ]; then L=$(printf '%s' "$I" | tr -cd 'A-Z ' | jq -Rc 'split(" ")|map(select(length==2))'); else L=$(python3 harita/ulke.py liste); fi
-          echo "l=$L" >> "$GITHUB_OUTPUT"
+          if [ -n "$I" ]; then L=$(printf '%s' "$I" | tr -cd 'A-Z ' | jq -Rc 'split(" ")|map(select(length==2))'); else L=; fi
           gh release view ulkeler >/dev/null 2>&1 || gh release create ulkeler --prerelease --title "Ulke haritalari" --notes "Teyp yalniz bulundugu ulkenin dosyasini indirir. Veri: (c) OpenStreetMap katkicilari, ODbL 1.0 (openstreetmap.org/copyright). Hollanda icin resmi veri kullanilir, en son surume bak."
+          # haritasi olan ve 20 gunden yeni ulkeler atlanir
+          [ -n "$L" ] || L=$(gh release view ulkeler --json assets --jq '[.assets[].name|select(endswith(".gz"))|rtrimstr(".dat.gz")]' | python3 harita/ulke.py eksik)
+          echo "$L"; echo "l=$L" >> "$GITHUB_OUTPUT"
   uret:
     needs: liste
+    if: needs.liste.outputs.l != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
