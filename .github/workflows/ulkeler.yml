@@ -1,0 +1,49 @@
+name: Ulke haritalari
+on:
+  schedule:
+    - cron: "23 2 9 * *"   # ayda bir
+  workflow_dispatch:
+    inputs:
+      ulkeler:
+        description: "Bosluklu kod listesi (or. DE BE). Bos: hepsi"
+        default: ""
+permissions:
+  contents: write
+concurrency: ulkeler
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      l: ${{ steps.l.outputs.l }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        env:
+          I: ${{ inputs.ulkeler }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$I" ]; then L=$(printf '%s' "$I" | tr -cd 'A-Z ' | jq -Rc 'split(" ")|map(select(length==2))'); else L=$(python3 harita/ulke.py liste); fi
+          echo "l=$L" >> "$GITHUB_OUTPUT"
+          gh release view ulkeler >/dev/null 2>&1 || gh release create ulkeler --prerelease --title "Ulke haritalari" --notes "Teyp yalniz bulundugu ulkenin dosyasini indirir. Veri: (c) OpenStreetMap katkicilari, ODbL 1.0 (openstreetmap.org/copyright). Hollanda icin resmi veri kullanilir, en son surume bak."
+  uret:
+    needs: liste
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        kod: ${{ fromJSON(needs.liste.outputs.l) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && sudo apt-get update -q && sudo apt-get install -qy osmium-tool
+      - run: cd harita && python3 ulke.py ${{ matrix.kod }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          K: ${{ matrix.kod }}
+        run: |
+          cd harita/cikti
+          gh release upload ulkeler "$K"-*.dat.gz --clobber     # once harita, sonra bilgi dosyasi
+          gh release upload ulkeler "$K.json" --clobber
+          yeni=$(ls "$K"-*.dat.gz)
+          gh release view ulkeler --json assets --jq '.assets[].name' | grep "^$K-" | grep -vx "$yeni" | while read -r a; do gh release delete-asset ulkeler "$a" -y; done

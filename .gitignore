@@ -5,3 +5,6 @@ harita/hiz.dat*
 harita/yap
 harita/prog
 __pycache__/
+harita/opl
+harita/cikti/
+harita/*.osm.pbf

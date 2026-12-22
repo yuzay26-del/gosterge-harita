@@ -34,7 +34,7 @@ def main():
     for g, h in c.execute("select geom,MAXSHD from Snelheden where id%997=3 and MAXSHD in ('30','50','60','80') and BST_CODE='RB' and MAXSHD_ALT is null and NAAR-VAN>100"):
         k = struct.unpack_from("<I", g, 45)[0]; i = k // 2
         x, y = struct.unpack_from("<dd", g, 49 + 16 * i); giris.append(f"{x} {y}"); bek.append(int(h))
-    r = subprocess.run(["./prog", "sina-rd", "hiz.dat"], input="\n".join(giris), capture_output=True, text=True).stdout.split("\n")
+    r = subprocess.run(["./prog", "sina-rd", "hiz.dat", "/yok"], input="\n".join(giris), capture_output=True, text=True).stdout.split("\n")
     for a, h in zip(r, bek): top += 1; dogru += a.split()[1:2] == [str(h)]
     print(f"sinama: {dogru}/{top}")
     if top < 300 or dogru / top < .93: sys.exit("sinama tutmadi")
