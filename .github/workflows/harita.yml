@@ -1,0 +1,25 @@
+name: Hiz haritasi
+on:
+  schedule:
+    - cron: "17 4 6,16 * *"   # resmi veri ayda bir yayimlanir; iki kez bakilir, yeni yoksa hicbir sey yapmaz
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: harita
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: uret
+        run: python3 harita/uret.py
+      - if: steps.uret.outputs.yeni == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          T: ${{ steps.uret.outputs.tarih }}
+        run: |
+          gh release create "v$T" harita/hiz.dat.gz surum.json --title "Hiz haritasi $T" --notes "Kaynak: Rijkswaterstaat WKD, CC-0"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add surum.json && git commit -m "Harita $T" && git push
