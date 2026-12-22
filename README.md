@@ -89,7 +89,60 @@ Bu komut yeni sürümü bu depodan alır (`git pull`) ve teybe kurar. Teyp, prog
 python3 gosterge.py ulke DE AT HU RS BG TR
 ```
 
-İndirme boyutları ve doluluk, ilk üretim bitince buraya eklenecek.
+**Kodlar ve ilk üretimdeki değerler** (Aralık 2026). "Limitli yol", limiti OpenStreetMap'te yazılı yolların oranıdır; ana yollarda genellikle daha yüksektir.
+
+| Kod | Ülke | İndirme (MB) | Limitli yol |
+|---|---|---|---|
+| NL | Hollanda (resmi veri) | 29 | - |
+| DE | Almanya | 81 | %65 |
+| AD | Andorra | <1 | %43 |
+| AL | Arnavutluk | 1 | %15 |
+| AT | Avusturya | 11 | %52 |
+| BY | Belarus | 4 | %34 |
+| BE | Belçika | 10 | %57 |
+| GB | Birleşik Krallık | 50 | %54 |
+| BA | Bosna-Hersek | 1 | %9 |
+| BG | Bulgaristan | 3 | %19 |
+| CZ | Çekya | 8 | %38 |
+| DK | Danimarka | 7 | %48 |
+| EE | Estonya | 2 | %37 |
+| FO | Faroe | <1 | %41 |
+| FI | Finlandiya | 10 | %43 |
+| FR | Fransa | 81 | %38 |
+| GG | Guernsey Jersey | <1 | %75 |
+| GE | Gürcistan | 1 | %10 |
+| HR | Hırvatistan | 4 | %29 |
+| IE | İrlanda | 9 | %50 |
+| ES | İspanya | 26 | %21 |
+| SE | İsveç | 22 | %67 |
+| CH | İsviçre | 8 | %53 |
+| IT | İtalya | 32 | %21 |
+| IS | İzlanda | 1 | %71 |
+| ME | Karadağ | <1 | %25 |
+| XK | Kosova | <1 | %8 |
+| MK | Kuzey Makedonya | <1 | %18 |
+| CY | Kıbrıs | 1 | %19 |
+| LV | Letonya | 2 | %32 |
+| LI | Lihtenştayn | <1 | %80 |
+| LT | Litvanya | 3 | %42 |
+| LU | Lüksemburg | <1 | %85 |
+| HU | Macaristan | 5 | %41 |
+| MT | Malta | <1 | %31 |
+| IM | Man Adası | <1 | %77 |
+| MD | Moldova | <1 | %7 |
+| MC | Monako | <1 | %43 |
+| NO | Norveç | 14 | %50 |
+| PL | Polonya | 19 | %40 |
+| PT | Portekiz | 8 | %15 |
+| RO | Romanya | 19 | %77 |
+| SK | Slovakya | 3 | %38 |
+| SI | Slovenya | 2 | %25 |
+| RS | Sırbistan | 4 | %35 |
+| TR | Türkiye | 9 | %4 |
+| UA | Ukrayna | 8 | %14 |
+| GR | Yunanistan | 8 | %17 |
+
+Rusya dahil değildir. San Marino ve Vatikan İtalya, Cebelitarık İspanya haritasındadır.
 
 ### Verinin doğruluğu
 
