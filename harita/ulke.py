@@ -19,13 +19,14 @@ def main():
     kod = sys.argv[1]; pbf = "ham.osm.pbf"; os.makedirs("cikti", exist_ok=True)
     if len(sys.argv) > 2: shutil.copy(sys.argv[2], pbf)
     else:
-        for d in range(8):
+        for d in range(12): # sunucu bazen baglantiyi reddeder ya da cok yavaslar: birak, kaldigi yerden yeniden baglan
             try:
                 dizin = {f["properties"]["id"]: f["properties"]["urls"]["pbf"] for f in json.load(ac("https://download.geofabrik.de/index-v1-nogeom.json"))["features"]}
-                with ac(dizin[ULKE[kod]]) as r, open(pbf, "wb") as f: shutil.copyfileobj(r, f, 1 << 20); boy = int(r.headers["Content-Length"])
-                if os.path.getsize(pbf) == boy: break
-            except OSError as e: print("indirme:", e)
-            time.sleep(30 * (d + 1))
+                r = subprocess.run(["curl", "-fsSL", "-A", UA["User-Agent"], "--connect-timeout", "30", "--speed-limit", "1500000", "--speed-time", "60", "-C", "-", "-o", pbf, dizin[ULKE[kod]]])
+                print("indirme", d + 1, "sonuc", r.returncode, os.path.getsize(pbf) if os.path.exists(pbf) else 0, flush=True)
+                if r.returncode == 0: break
+            except OSError as e: print("indirme:", e, flush=True)
+            time.sleep(min(30 * (d + 1), 120))
         else: sys.exit("indirilemedi")
     b = json.loads(subprocess.check_output(["osmium", "fileinfo", "-j", pbf])); z = b["header"]["option"].get("timestamp") or b["header"]["option"].get("osmosis_replication_timestamp")
     tarih = z[:10].replace("-", "") if z else time.strftime("%Y%m%d", time.gmtime())
