@@ -10,6 +10,7 @@ G=${ZG:-/data/local/gosterge_guncelle}
 GUN=${ZW:-/data/local/gosterge_guncel}      # "son basarili kontrol zamani" + son sonuc
 DEPO=${ZA:-https://github.com/yuzay26-del/gosterge-harita/releases}
 UK=${ZU:-/data/local/gosterge_ulke}         # KOD.dat ulke haritalari, KOD.guncel son kontrol, son = son ulke
+TG=${ZT:-/data/local/gosterge_telegram}     # varsa park konumu gonderilir: bot anahtari + sohbet
 T=' !"#$%&'"'"'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~'
 
 temizle(){ # Turkce/aksanli yaziyi ekranin gosterebildigi duz buyuk harfe cevirir
@@ -170,7 +171,7 @@ koruma(){ # 0: calisabilir. Cok sik yeniden baslama, eski saat ya da KAPALI dosy
  s1=0; s2=0; read -r s1 s2 < $K 2>/dev/null; su_an=$(date +%s)
  case "$s1$s2" in ''|*[!0-9]*) s1=0; s2=0;; esac
  if [ $((su_an-s1)) -ge 0 ] && [ $((su_an-s1)) -lt 900 ]; then echo "15 dakikada 3 acilis, bu acilista calismadi" > $K.neden; return 1; fi
- izin=1; ek=; if [ $((su_an-s2)) -ge 0 ] && [ $((su_an-s2)) -lt 1800 ]; then izin=0; ek=", hiz bu acilista kapali (teyp yarim saat icinde yeniden acildi)"; fi
+ izin=1; ek=; if [ $((su_an-s2)) -ge 0 ] && [ $((su_an-s2)) -lt 600 ]; then izin=0; ek=", hiz bu acilista kapali (teyp 10 dakika icinde yeniden acildi)"; fi
  echo "${s2:-0} $su_an" > $K; echo "calisti$ek" > $K.neden; sync
 }
 case "$1" in
@@ -200,7 +201,7 @@ case "$1" in
   goster &
   if [ -x $P ]; then
    while [ -f calis ]; do $P medya medya mesgul 2>/dev/null; sleep 10; done &
-   [ $izin = 1 ] && while [ -f calis ]; do $P calis $HARITA $UK hiz 2>/dev/null; sleep 5; done &
+   [ $izin = 1 ] && while [ -f calis ]; do $P calis $HARITA $UK hiz $G $TG 2>/dev/null; sleep 5; done &
    [ -x $G ] && guncelle &
   fi
   while [ -f calis ]; do gunluk | oku; sleep 2; done;;

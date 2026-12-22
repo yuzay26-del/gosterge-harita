@@ -161,6 +161,7 @@ func yerac(harita string, ulke string, gerek uint64) bool {
 }
 
 func main() {
+	if len(os.Args) > 2 && (os.Args[1] == "park" || os.Args[1] == "park-dene") { park(os.Args) }
 	if len(os.Args) != 3 && len(os.Args) != 4 { cik(1, "kullanim: guncelle ADRES HARITA [ULKE]") }
 	ulke, bilgi := "", "surum.json"
 	if len(os.Args) == 4 { ulke = os.Args[3]; bilgi = ulke + ".json"; if !regexp.MustCompile("^[A-Z]{2}$").MatchString(ulke) { cik(1, "ulke kodu gecersiz") } }

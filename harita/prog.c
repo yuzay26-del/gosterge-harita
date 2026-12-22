@@ -95,6 +95,21 @@ static int medya(const char*d,const char*mesgul){ char o[512],e[512]="\1",g[256]
  for(;;){ if(getppid()==1)return 0; int k='0'; FILE*m=fopen(mesgul,"r"); if(m){k=fgetc(m);fclose(m);} int bek=3; o[0]=0;
   if(k!='1'){ double b=acik(); int n=dumpsys("media_session"); if(acik()-b>1.5)bek=20; if(n)medya_bul(tampon,o,sizeof o); }
   if(strcmp(o,e)){ FILE*f=fopen(g,"w"); if(f){fprintf(f,"%s\n",o);fclose(f);rename(g,d);strcpy(e,o);} } sleep(bek); } }
+/* Park konumu. Kontak kapaninca elektrik ve hotspot birlikte gider; "park etti" diye beklenmez, arac durur durmaz yer
+   yazilir ve gonderici ayri surecte baslar. Kapali otoparkta GPS kaybolursa son saglam konum kullanilir.
+   Yer dosyasi yalniz bellektedir (/dev), gidince silinir. */
+static double mesafe(double a,double b,double c,double d){ return hypot((c-a)*ENM,(d-b)*ENM*cos(a/57.29577951)); }
+static struct { const char*g,*ayar; double la,lo,da,yla,ylo,sonra; int hareket,yazili,sira,giden,cocukta,hata; pid_t p; } pk;
+static void park_yaz(void){ FILE*f; if(pk.yazili&&mesafe(pk.la,pk.lo,pk.yla,pk.ylo)<10)return; if(!(f=fopen("yer.t","w")))return;
+ fprintf(f,"%.6f %.6f %.0f\n",pk.la,pk.lo,pk.da); fclose(f); rename("yer.t","yer"); pk.yla=pk.la; pk.ylo=pk.lo; pk.yazili=1; pk.sira++; if(pk.hata<20)pk.sonra=0; }
+static void park(const Konum*q,double yas){ if(!pk.g)return; int d; double su=acik();
+ if(access(pk.ayar,R_OK)){ if(pk.sira){unlink("yer");pk.sira=pk.giden=pk.yazili=0;} pk.hareket=0; }
+ else if(q&&yas<=12&&q->hAcc<=50){ pk.la=q->la; pk.lo=q->lo; pk.da=q->hAcc; if(q->vel>3)pk.hareket=1; if(pk.hareket&&q->vel<1)park_yaz(); }
+ else if(pk.hareket)park_yaz();
+ if(pk.p&&waitpid(pk.p,&d,WNOHANG)==pk.p){ pk.p=0; if(WIFEXITED(d)&&!WEXITSTATUS(d)){ pk.giden=pk.cocukta; pk.hata=0; if(pk.giden==pk.sira)unlink("yer"); }
+  else { pk.hata++; pk.sonra=su+(WIFEXITED(d)&&WEXITSTATUS(d)==4?600:pk.hata<20?5:60); } }
+ if(!pk.p&&pk.sira>pk.giden&&su>=pk.sonra){ pk.cocukta=pk.sira; pk.p=fork(); if(pk.p<0)pk.p=0;
+  else if(!pk.p){ int f=open("park",O_CREAT|O_TRUNC|O_WRONLY,0600); if(f>=0){dup2(f,1);dup2(f,2);} execl(pk.g,pk.g,"park",pk.ayar,"yer",(char*)0); _exit(1); } } }
 int main(int c,char**v){ if(c==4&&!strcmp(v[1],"medya"))return medya(v[2],v[3]);
  if(c==2&&!strcmp(v[1],"medya-oku")){ int n=fread(tampon,1,sizeof tampon-1,stdin); tampon[n]=0; char o[512]; medya_bul(tampon,o,sizeof o); puts(o); return 0; }
 
@@ -103,17 +118,19 @@ int main(int c,char**v){ if(c==4&&!strcmp(v[1],"medya"))return medya(v[2],v[3]);
  if(c<4)return 1; haritalar(v[2],v[3]);
  if(!strcmp(v[1],"sina")){ char s[256]; int on=-1; double la,lo,k,b; long t; while(fgets(s,256,stdin)&&sscanf(s,"%lf %lf %lf %lf %ld",&la,&lo,&k,&b,&t)==5){ Sonuc r=bul(la,lo,k,b,nl_saat(t),on); printf("%d %d %.1f\n",r.var,r.hiz,r.uz);} return 0; }
  if(!strcmp(v[1],"sina-rd")){ char t[256]; double x,y; while(hn&&hr[0].tip==1&&fgets(t,256,stdin)&&sscanf(t,"%lf %lf",&x,&y)==2){ int i=(int)floor((x-X0)/HUCRE),j=(int)floor((y-Y0)/HUCRE); if(i<0||j<0||i>=NX||j>=NY){puts("0 0 0");continue;} Sonuc r=tara(hr,j*NX+i,(x-X0-i*(double)HUCRE)*10,(y-Y0-j*(double)HUCRE)*10,0,0,12,-1,0); printf("%d %d %.1f\n",r.var,r.hiz,r.uz);} return 0; }
- if(strcmp(v[1],"calis")||c<5)return 1; /* calis NLHARITA ULKEKLASORU CIKTI */
+ if(strcmp(v[1],"calis")||c<5)return 1; /* calis NLHARITA ULKEKLASORU CIKTI [GONDERICI TELEGRAMAYARI] */
+ if(c>6){ pk.g=v[5]; pk.ayar=v[6]; if(!access("yer",R_OK))pk.sira=1; }
  uint64_t im=imza(v[2],v[3]); const char*C=v[4]; char ul[4]="",ua[4]=""; int us=0;
  int on=-1,goster=0,aday=0,say=0,fazla=0,tur=0; double son_et=-1;
  for(;;){ if(getppid()==1)return 0; if(++tur%30==0&&imza(v[2],v[3])!=im)return 0; /* harita geldi: yeniden baslat */
-  Konum q; char not[64]="gps-yok"; int h=0,yeni=0,duruyor=0,okundu=0; double hizim=0,bekle=3; long bl=bellek(); if(bl>=0&&bl<30000){yaz(C,goster,"bellek-az",0,0);sleep(15);continue;}
+  Konum q; double kyas=1e9; int kvar=0; char not[64]="gps-yok"; int h=0,yeni=0,duruyor=0,okundu=0; double hizim=0,bekle=3; long bl=bellek(); if(bl>=0&&bl<30000){yaz(C,goster,"bellek-az",0,0);sleep(15);continue;}
   double b0=acik(); int dv=dumpsys("location"); double gec=acik()-b0; bekle=gec*10; if(bekle<1)bekle=1; if(bekle>3)bekle=3; if(gec>1.5)bekle=30; /* sorgu, surenin en cok onda birini alsin */
-  if(dv&&coz(tampon,&q)){ duruyor=q.vel<1; if(duruyor&&bekle<4)bekle=4; double yas=acik()-q.et;
+  if(dv&&coz(tampon,&q)){ duruyor=q.vel<1; if(duruyor&&bekle<4)bekle=4; double yas=acik()-q.et; kvar=1; kyas=yas;
    if(yas>12)snprintf(not,sizeof not,"gps-eski"); else if(q.hAcc>25)snprintf(not,sizeof not,"gps-zayif");
    else { double km=q.vel*3.6,il=q.vel*(yas>3?3:yas<0?0:yas),la=q.la+cos(q.bear/57.29577951)*il/ENM,lo=q.lo+sin(q.bear/57.29577951)*il/(ENM*cos(q.la/57.29577951));
     const char*u=ulke(la,lo); if(*u&&strcmp(u,ul)){ if(strcmp(u,ua)){strcpy(ua,u);us=0;} if(++us>=5){strcpy(ul,u);yazu(ul);} } else us=0; /* sinirda gidip gelmesin */
     Sonuc r=bul(la,lo,km,q.bear,nl_saat(time(0)),on); okundu=yas<6; hizim=km; yeni=q.et!=son_et; son_et=q.et; if(r.var){on=r.yol;h=r.hiz;snprintf(not,sizeof not,h?"tamam":"limit-bilinmiyor");} else {on=-1;snprintf(not,sizeof not,"yol-yok");} } }
+  park(kvar?&q:0,kyas);
   if(goster&&h&&duruyor)h=goster; /* park halinde iki yol arasinda gidip gelme */
   if(h==goster){aday=h;say=0;} else if(h==aday){ if(yeni||!h)say++; } else {aday=h;say=1;}
   if(h!=goster&&say>=(h?2:4)){goster=h;say=0;}

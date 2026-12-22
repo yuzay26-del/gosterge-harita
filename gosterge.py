@@ -9,9 +9,10 @@ Komutlar:  kontrol   uygun mu diye bakar, hicbir sey degistirmez
            durum     calisiyor mu, hangi ulke, haritalar
            ulke      ulke haritasini simdi indirir:  gosterge.py ulke DE BE [IP]
            harita    Hollanda haritasina yeni surum var mi diye simdi bakar
+           telegram  arac durunca konumunu Telegram'a gonderir (telegram-kapat: birakir, ayari siler)
            test | baslat | durdur | hiz-kapat | hiz-ac | kaldir
 Ayrintili anlatim README.md dosyasinda. Limit bilgisi yardimcidir, levha her zaman esastir."""
-import gzip, hashlib, json, lzma, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import getpass, gzip, hashlib, json, lzma, os, re, secrets, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 
 KAYIT = Path.home() / ".gosterge-ip"
@@ -23,6 +24,7 @@ KAPALI = "/data/local/gosterge_hiz.kapali"
 SON = "/data/local/gosterge_son"
 GUNCELLE = "/data/local/gosterge_guncelle"     # haftalik harita kontrolu
 GUNCEL = "/data/local/gosterge_guncel"
+TELEGRAM = "/data/local/gosterge_telegram"
 ULKELER = "/data/local/gosterge_ulke"
 DEPO = "https://github.com/yuzay26-del/gosterge-harita/releases"
 KORUMA = "/data/local/gosterge_koruma"
@@ -39,6 +41,7 @@ BLOK = b"""# GOSTERGE-BASLA (kaldirmak icin: python3 gosterge.py kaldir)
 # GOSTERGE-BITTI
 """
 DEVAM = b"setprop jancar.preinstall.continue 1\n"
+TG_API, TG_EK = "https://api.telegram.org", ""
 KOK = Path(__file__).resolve().parent
 def parca(ad):
     try: return (KOK / "teyp" / ad).read_bytes()
@@ -274,7 +277,7 @@ def kaldir(T):
     if not T.durdur(): dur("Calisan betik durmadi, kaldirilmadi.")
     mevcut, asil = T.kanca_oku()
     if mevcut is not None and mevcut != asil and not T.kanca_geri(asil): dur("Ureticinin acilis dosyasi eski haline getirilemedi. Komutu yeniden calistir.")
-    T.root(f"rm -rf {BETIK} {PROG} {HARITA} {HARITA}.indir {HARITA}.yeni {KAPALI} {SON} {GUNCELLE} {GUNCEL} {ULKELER} {KORUMA} {KORUMA}.neden {YEDEK} {R}"); T.eskiyi_sil()
+    T.root(f"rm -rf {BETIK} {PROG} {HARITA} {HARITA}.indir {HARITA}.yeni {KAPALI} {SON} {GUNCELLE} {GUNCEL} {ULKELER} {TELEGRAM} {TELEGRAM}.msg {KORUMA} {KORUMA}.neden {YEDEK} {R}"); T.eskiyi_sil()
     print("Kaldirildi. Ureticinin dosyasi eski halinde.")
 
 
@@ -295,6 +298,37 @@ def indir(T, kod):
     T.root(f"mkdir -p {ULKELER}")
     c = (T.root(f"{GUNCELLE} {DEPO}/{'latest/download' if nl else 'download/ulkeler'} {y} {'' if nl else kod}", 3600).splitlines() or ["cevap yok"])[-1]; print(f"{kod}: {c}")
     if c.startswith("guncel"): T.sh(f"{T.kok}sh -c 'date +%s > {d}; echo elle: {c.replace('>', '')} >> {d}'")
+
+
+def telegram(T):
+    """Bot anahtari yalniz teypte (root'a acik dosyada) durur; telefona, depoya ya da ekrana yazilmaz."""
+    if not T.var(GUNCELLE) or "ayari yok" not in T.root(f"{GUNCELLE} park-dene /yok"): dur("Once kur (ya da guncelle) komutunu calistir.")
+    print("""
+1. Telegram'da @BotFather'i ac, /newbot yaz, bir ad ve sonu 'bot' ile biten bir kullanici adi ver.
+2. Verdigi anahtari kopyala (123456789:AA... gibi) ve buraya yapistir. Yazarken gorunmez.
+   Anahtari kimseye, sohbete ya da GitHub'a yazma.""")
+    anahtar = getpass.getpass("Bot anahtari: ").strip()
+    if not re.fullmatch(r"\d{5,15}:[A-Za-z0-9_-]{20,80}", anahtar): dur("Bu bir bot anahtarina benzemiyor.")
+    def cagir(m, **k):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{TG_API}/bot{anahtar}/{m}", json.dumps(k).encode(), {"Content-Type": "application/json"}), timeout=40) as r: return json.load(r)["result"]
+        except urllib.error.HTTPError as e: dur("Telegram anahtari kabul etmedi." if e.code in (401, 404) else f"Telegram hatasi: {e.code}")
+        except (OSError, ValueError): dur("Telefondan Telegram'a ulasilamadi.")
+    bot = cagir("getMe")["username"]; kod = str(secrets.randbelow(900000) + 100000)
+    print(f"\n3. Telegram'da @{bot} botunu ac, BASLAT'a bas ve su kodu gonder: {kod}\n   Bekleniyor (en cok 3 dakika)...")
+    son, sohbet, bitis = 0, None, time.time() + 180
+    while sohbet is None and time.time() < bitis:
+        for g in cagir("getUpdates", offset=son, timeout=20, allowed_updates=["message"]):
+            son = g["update_id"] + 1; m = g.get("message", {})
+            if m.get("text", "").strip() == kod and m["chat"]["type"] == "private": sohbet = m["chat"]["id"]
+    if sohbet is None: dur("Kod gelmedi. Komutu yeniden calistir.")
+    cagir("getUpdates", offset=son)
+    x = f"{anahtar}\n{sohbet}\n" + TG_EK
+    T.gonder(x, "tg"); T.root(f"rm -f {TELEGRAM}.msg"); T.root(f"mv {GECICI}/tg {TELEGRAM}"); T.root(f"chown root:root {TELEGRAM}"); T.root(f"chmod 600 {TELEGRAM}"); T.diske_yaz()
+    if not T.ayni(TELEGRAM, ozet(x)): T.root(f"rm -f {TELEGRAM}"); dur("Ayar teybe yazilamadi.")
+    c = T.root(f"{GUNCELLE} park-dene {TELEGRAM}", 60)
+    print("\nHazir. Teypten Telegram'a deneme yazisi gitti." if c == "gonderildi" else f"\nAyar kaydedildi ama teyp simdi gonderemedi: {c}\nTeybin interneti olunca calisir; durum komutundan izle.")
+    if T.var(KAPALI): print("NOT: hiz limiti kapali. Park konumu da ayni GPS programini kullanir; hiz-ac ile ac.")
 
 
 def yenile():
@@ -320,6 +354,7 @@ def durum(T):
          "Harita: " + (T.root(f"{PROG} bilgi {HARITA}") if T.var(HARITA) and T.var(PROG) else "-") + " / son kontrol: " + ((T.root(f"cat {GUNCEL}").splitlines() or ["-"])[-1] if T.var(GUNCEL) else "henuz yok"),
          "Ulke: " + (T.root(f"cat {R}/ulke") if T.var(f"{R}/ulke") else (T.root(f"cat {ULKELER}/son") + " (son bilinen)" if T.var(f"{ULKELER}/son") else "-")),
          *ulke_satirlari(T),
+         "Park konumu: " + ("kapali" if not T.var(TELEGRAM) else "acik / son gonderim: " + (T.root(f"cat {R}/park") if T.var(f"{R}/park") else "bu acilista henuz yok")),
          "Teypte bos yer: " + bos_yer(T),
          "GPS isteyenler: " + (", ".join(sorted(set(re.findall(r"UpdateRecord\[gps ([\w.]+)", T.sh("dumpsys location"))))) or "yok")]
     if T.var(ESKI["betik"]): c.append("NOT: eski zafira surumu duruyor, kur komutu temizler.")
@@ -327,7 +362,7 @@ def durum(T):
     if shutil.which("termux-clipboard-set"): subprocess.run(["termux-clipboard-set"], input="\n".join(c).encode(), timeout=20); print("(panoya kopyalandi)")
 
 
-KOMUTLAR = ["kontrol", "kur", "guncelle", "durum", "ulke", "harita", "test", "baslat", "durdur", "hiz-kapat", "hiz-ac", "kaldir"]
+KOMUTLAR = ["kontrol", "kur", "guncelle", "durum", "ulke", "harita", "telegram", "telegram-kapat", "test", "baslat", "durdur", "hiz-kapat", "hiz-ac", "kaldir"]
 def main():
     a = sys.argv[1:]
     if a and a[0] not in KOMUTLAR: sys.exit(__doc__)
@@ -355,6 +390,10 @@ def main():
         elif k in ("harita", "ulke"):
             if not T.var(GUNCELLE): dur("Once kur komutunu calistir.")
             for x in kodlar or ["NL"]: indir(T, x)
+        elif k == "telegram": telegram(T)
+        elif k == "telegram-kapat":
+            T.root(f"rm -f {TELEGRAM} {TELEGRAM}.msg {R}/yer {R}/park"); T.diske_yaz()
+            print("Kapatilamadi." if T.var(TELEGRAM) else "Kapatildi, ayar teypten silindi. Telegram'daki son konum mesajini kendin silebilirsin.")
         elif k == "test":
             s, b = T.incele()
             if not T.goster(s, b): dur("Cihaz uygun degil, yazi gonderilmedi.")

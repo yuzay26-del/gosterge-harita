@@ -77,7 +77,7 @@ Bu komut yeni sürümü bu depodan alır (`git pull`) ve teybe kurar. Teyp, prog
 
 ## Haritalar
 
-- **Ülke:** GPS konumundan, teybin içindeki sınır tablosuyla internetsiz bulunur. Açılışta ve sürüş boyunca izlenir. Konum hiçbir yere gönderilmez. GitHub yalnızca hangi ülke dosyasının istendiğini görür.
+- **Ülke:** GPS konumundan, teybin içindeki sınır tablosuyla internetsiz bulunur. Açılışta ve sürüş boyunca izlenir. Konumun GitHub'a gönderilmez. GitHub yalnızca hangi ülke dosyasının istendiğini görür.
 - **Yeni ülke:** Haritası yoksa teyp dakikada bir interneti yoklar ve görür görmez indirir. İnternet kesilirse kaldığı yerden sürer.
 - **Dönüş:** Eski ülkenin haritası silinmez. Yalnızca yer kalmazsa en eski ülke haritası silinir, Hollanda haritası hep kalır.
 - **Yenileme:** Yalnızca bulunduğun ülkenin haritasına haftada bir bakılır, yeni sürüm varsa indirilir.
@@ -153,6 +153,27 @@ Rusya dahil değildir. San Marino ve Vatikan İtalya, Cebelitarık İspanya hari
 | Gidiş ve geliş farklı limit | Resmi veriye göre | Var |
 | Eksik yol | Az | Ülkeye göre çok değişir |
 
+## Park konumu (Telegram)
+
+İsteğe bağlıdır, kurmazsan konum hiçbir yere gönderilmez. Açıkken araç her durduğunda konumu Telegram'daki **tek bir mesajda** sessizce güncellenir. Kontağı kapattığın yer son güncelleme olarak kalır.
+
+```bash
+python3 gosterge.py telegram
+```
+
+1. Telegram'da **@BotFather**'ı aç, `/newbot` yaz ve verdiği anahtarı kopyala.
+2. Anahtarı Termux sorunca yapıştır (yazarken görünmez).
+3. Kendi botunu aç, **Başlat**'a bas ve Termux'ta çıkan 6 haneli kodu gönder.
+4. Teypten deneme yazısı gelince hazırdır.
+
+Bilmen gerekenler:
+
+- **Durduğun anda teybin interneti olmalı.** Mesaj gitmeden kontak ya da hotspot kapanırsa o konum kaybolur, Telegram'da bir önceki durak kalır. Mesajdaki güncelleme saatine bak.
+- Kontak açıldıktan sonraki ilk 1-2 dakikada program henüz başlamamış olabilir. Çok kısa yolculuklar kaçabilir.
+- Kapalı otoparkta GPS kaybolursa son sağlam konum, yani yaklaşık giriş gönderilir.
+- Anahtar yalnızca teypte, yöneticinin okuyabildiği `/data/local/gosterge_telegram` dosyasında durur. Teybi satarsan önce `telegram-kapat` ya da `kaldir` çalıştır. Anahtar sızarsa @BotFather'da `/revoke` ile iptal et.
+- Konum Telegram sunucularından geçer. Bot mesajları uçtan uca şifreli değildir.
+
 ## Komutlar
 
 `python3 gosterge.py` yazarsan menü açılır. Doğrudan komut da verebilirsin. IP'yi en sona ekleyebilirsin: `python3 gosterge.py durum 192.168.1.50`
@@ -167,14 +188,16 @@ Rusya dahil değildir. San Marino ve Vatikan İtalya, Cebelitarık İspanya hari
 | `harita` | Hollanda haritasında yeni sürüm var mı bakar |
 | `test` | 8 saniye `TEST 123` yazar |
 | `durdur` / `baslat` | Geçici olarak durdurur / başlatır |
-| `hiz-kapat` / `hiz-ac` | Yalnızca hız limitini kapatır / açar |
+| `telegram` | Park konumunu Telegram'a bağlar |
+| `telegram-kapat` | Park konumunu kapatır, ayarı teypten siler |
+| `hiz-kapat` / `hiz-ac` | Hız limitini kapatır / açar (park konumu da onunla durur) |
 | `kaldir` | Her şeyi siler, üreticinin açılış dosyasını eski haline getirir |
 
 ## Koruma
 
 Teyp sık sık yeniden başlarsa program kendini geri çeker:
 
-- 30 dakika içinde yeniden açılırsa o açılışta hız limiti kapalı kalır.
+- 10 dakika içinde yeniden açılırsa o açılışta hız limiti ve park konumu kapalı kalır.
 - 15 dakika içinde üçüncü açılışta hiç çalışmaz.
 - Telefonsuz kapatmak için teybin `Download` klasörüne `GOSTERGE_KAPALI` adlı boş bir dosya koy ve teybi yeniden başlat. Dosyayı silince yeniden çalışır.
 
@@ -189,6 +212,7 @@ Teyp sık sık yeniden başlarsa program kendini geri çeker:
 | Limit görünmüyor | `durum` çıktısındaki nota bak: `gps-yok`/`gps-zayif` = açık havaya çık, `yol-yok` = harita yok ya da yol haritada değil, `limit-bilinmiyor` = yol var, limiti yazılmamış. |
 | Şarkı görünmüyor | Şarkıyı değiştir, sonra `durum` çıktısına bak. |
 | `internet yok` | Teybin interneti yok. Gelince kendisi indirir. |
+| Park konumu gelmiyor | `durum` çıktısındaki `Park konumu` satırına bak. `internet yok` ise hotspot kapalıdır, `Telegram reddetti` ise `telegram` komutunu yeniden çalıştır. |
 | `teypte yer yok` | Teypten dosya sil. Harita için boyutuna ek olarak 300 MB boş yer aranır. |
 | `Yeni surum alinamadi` | Klasörde değişiklik yaptıysan yeniden kur: `rm -rf ~/gosterge` ve `git clone` adımı. Teypteki kurulum etkilenmez. |
 
